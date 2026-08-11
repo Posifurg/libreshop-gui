@@ -263,8 +263,13 @@ int main(int argc, char **argv) {
             free(hostname);
         }
 
-        start_tui(config, winagent);
-        
+        if (false) {
+            // start_gui(config, winagent); IN PROGRESS, do not uncomment for now
+        } else {
+            start_tui(config, winagent);
+        }
+
+        // clean_gui();
         free(winagent);
         clear_screen();
         printf("Exiting...\n");

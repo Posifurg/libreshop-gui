@@ -1,5 +1,6 @@
 build/
 libreshop-client.*
+libreshop-gui.*
 libreshop/boot.dol
 libreshop/config.json
 libreshop.zip

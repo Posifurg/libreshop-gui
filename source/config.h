@@ -1,7 +1,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define VERSION "0.2"
+#define VERSION "0.3"
 
 #define APPS_DIR "/apps/libreshop"
 
@@ -22,6 +22,8 @@
 #define PGIN 77 - OVERSCAN_X - 4, (OVERSCAN_X_SPACES "  Initializing extraction...                                                "), ("0%  " OVERSCAN_X_SPACES)
 
 // do not change!
+// ^ ok
+// ^ yes i know this is a useless comment but fuck you
 #define OVERSCAN_Y_LINES OVERSCAN_Y_LINES_MINUS_1 "\n"
 #define OVERSCAN_Y_TIMES_2 (OVERSCAN_Y * 2)
 #define OVERSCAN_X_WRAP_TO (77 - (OVERSCAN_X * 2))
