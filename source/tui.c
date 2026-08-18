@@ -169,7 +169,7 @@ void progress_bar(int percent, int line) {
     printf("%d", percent);
 }
 
-void download_app(const char* appname, const char* _hostname, json_t* app, char* user_agent) {
+void download_app(const char* appname, const char* _hostname, json_t* app, char* user_agent) { // wtf
     json_t* urls = json_object_get(app, "url");
     json_t* sizes = json_object_get(app, "file_size");
 

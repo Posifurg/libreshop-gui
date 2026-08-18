@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include <gccore.h>
 #include <network.h>
 #include <wiiuse/wpad.h>
@@ -19,6 +20,7 @@
 #include "debug.h"
 #include "config.h"
 #include "tui.h"
+#include "gui.h"
 
 #include "default_config_json.h"
 
@@ -62,6 +64,22 @@ void home_exit(int message) {
         
         if (pressed & WPAD_BUTTON_HOME || gcpressed & PAD_BUTTON_START) {
             exit(1);
+        }
+    }
+}
+
+void warning_wait(int message) {
+    if (message) logprint(0, "Press A to continue\n");
+    
+    while(1) {
+        VIDEO_WaitVSync();
+        PAD_ScanPads();  
+        WPAD_ScanPads();
+        u32 pressed = WPAD_ButtonsDown(0);
+        u16 gcpressed = PAD_ButtonsDown(0);
+        
+        if (pressed & WPAD_BUTTON_A || gcpressed & PAD_BUTTON_A) {
+            return;
         }
     }
 }
@@ -174,7 +192,7 @@ int main(int argc, char **argv) {
             home_exit(true);
         }
         else logprint(1, "Configuration loaded!\n");
-
+        
         json_object_set(config, "repos", json_object());
         json_t* repos = json_object_get(config, "repos");
 
@@ -263,13 +281,40 @@ int main(int argc, char **argv) {
             free(hostname);
         }
 
-        if (false) {
-            // start_gui(config, winagent); IN PROGRESS, do not uncomment for now
+        json_t *frontend = json_object_get(config, "interface");
+        const char *iface = json_string_value(frontend);
+        
+        if (json_is_string(frontend)) {
+            if (strcmp(iface, "text") == 0) {
+                start_tui(config, winagent);
+            } else if (strcmp(iface, "graphical") == 0) {
+                printf("\n");
+                logprint(0, "Loading graphical interface...\n");
+                int gui_status = load_gui();
+
+                if (gui_status == -1) {
+                    logprint(2, "FATAL: ");
+                    printf("%s\n", guierror);
+                    home_exit(true);
+                } else if (gui_status == -2) {
+                    logprint(2, "Warning: ");
+                    printf("%s\n", guierror);
+                    warning_wait(true);
+                    start_gui(config, winagent);
+                } else {
+                    logprint(1, "Interface loaded!\n");
+                    start_gui(config, winagent);
+                }
+            } else {
+                logprint(0, "Missing/invalid interface value, using text.\n");
+                start_tui(config, winagent);
+            }
         } else {
+            logprint(0, "Corrupt interface value, using text.\n");
             start_tui(config, winagent);
         }
 
-        // clean_gui();
+        clean_gui();
         free(winagent);
         clear_screen();
         printf("Exiting...\n");
