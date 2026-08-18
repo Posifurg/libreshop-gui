@@ -44,7 +44,7 @@ void logprint(int type, char *message) {
 			printf("\x1b[34m[\x1b[31m--\x1b[34m]");
 			break;
 		case 3:
-			printf("\x1b[31m!!\x1b[34m]");
+			printf("\x1b[34m[\x1b[31m!!\x1b[34m]");
 			break;
 		default:
 			printf("    ");
@@ -283,6 +283,7 @@ int main(int argc, char **argv) {
 
         json_t *frontend = json_object_get(config, "interface");
         const char *iface = json_string_value(frontend);
+        bool gui_active = false;
         
         if (json_is_string(frontend)) {
             if (strcmp(iface, "text") == 0) {
@@ -293,28 +294,31 @@ int main(int argc, char **argv) {
                 int gui_status = load_gui();
 
                 if (gui_status == -1) {
-                    logprint(2, "FATAL: ");
+                    logprint(3, "FATAL: ");
                     printf("%s\n", guierror);
                     home_exit(true);
                 } else if (gui_status == -2) {
+                    logprint(1, "Interface loaded!\n");
                     logprint(2, "Warning: ");
                     printf("%s\n", guierror);
                     warning_wait(true);
+                    gui_active = true;
                     start_gui(config, winagent);
                 } else {
                     logprint(1, "Interface loaded!\n");
+                    gui_active = true;
                     start_gui(config, winagent);
                 }
             } else {
-                logprint(0, "Missing/invalid interface value, using text.\n");
+                logprint(2, "Missing/invalid interface value, using text.\n");
                 start_tui(config, winagent);
             }
         } else {
-            logprint(0, "Corrupt interface value, using text.\n");
+            logprint(2, "Corrupt interface value, using text.\n");
             start_tui(config, winagent);
         }
 
-        clean_gui();
+        if (gui_active) clean_gui();
         free(winagent);
         clear_screen();
         printf("Exiting...\n");
