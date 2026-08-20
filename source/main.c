@@ -296,6 +296,7 @@ int main(int argc, char **argv) {
                 if (gui_status == -1) {
                     logprint(3, "FATAL: ");
                     printf("%s\n", guierror);
+                    gui_active = true;
                     home_exit(true);
                 } else if (gui_status == -2) {
                     logprint(1, "Interface loaded!\n");
