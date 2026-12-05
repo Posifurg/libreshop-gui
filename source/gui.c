@@ -20,9 +20,11 @@
 #include "cursor_clicky_png.h"
 #include "icon_placeholder_png.h"
 #include "guide_png.h"
+#include "libreshop_png.h"
 #include "Nunito_ttf.h"
 #include "Nunito_Bold_ttf.h"
-#include "music_raw.h"
+#include "oggplayer.h"
+#include "music_ogg.h"
 
 /*
 hey im leaving the downloading shit to literally anybody else
@@ -35,16 +37,25 @@ static GRRLIB_texImg *Wallpaper = NULL;
 static GRRLIB_texImg *CursorClick = NULL;
 static GRRLIB_texImg *BanPlaceholder = NULL;
 static GRRLIB_texImg *Guide = NULL;
-static GRRLIB_texImg *GamesIcons[6] = {NULL};
+static GRRLIB_texImg *DemosIcons[100] = {NULL};
+static GRRLIB_texImg *EmulatorsIcons[100] = {NULL};
+static GRRLIB_texImg *GamesIcons[500] = {NULL};
+static GRRLIB_texImg *MediaIcons[50] = {NULL};
+static GRRLIB_texImg *UtilitiesIcons[500] = {NULL};
+static GRRLIB_texImg *ChosenIcons[30] = {NULL};
+static GRRLIB_texImg *libre_icon = NULL;
 static GRRLIB_ttfFont *Nunito = NULL;
 static GRRLIB_ttfFont *Nunito_Bold = NULL;
 static bool widescreen = false;
 static int selected_cat = 0;
 static int cat_sizes[5] = {0};
+static int cat_Xgoal[5] = {0};
 static int click_fx_pos[2] = {0};
 static int cursor_press_fx_transp = 0x00;
 static int rect_destinationH = 240;
 static int rect_H = 240;
+static int curX = 0;
+static int curY = 0;
 
 #ifdef CENTER_GUIDE
 static u32 fps_frames = 0;
@@ -53,8 +64,14 @@ static int fps = 0;
 #endif
 
 extern int GRRLIB_InitTTF(void);
+extern void logprint(int type, char* message);
 
 char* guierror = NULL;
+
+static int ExpoEaseOut(float from, float to, float strength) {
+    if (strength == 1.0f) return to;
+    return (to - from) * (1 - powf(2, -10 * strength)) + from;
+}
 
 void rounded_rectangle(int x, int y, int w, int h, int r, u32 color) {
     GRRLIB_Rectangle(x + r, y, w - 2 * r, h, color, true);
@@ -65,24 +82,24 @@ void rounded_rectangle(int x, int y, int w, int h, int r, u32 color) {
     GRRLIB_Circle(x + w - r, y + h - r, r, color, true); // bottom right
 }
 
-void draw_cursor(int curframe, WPADData *fuck, bool Aheld) {
+void draw_cursor(int curframe, WPADData *fuck, bool Aheld, bool idleanim) {
     if (!Cursor) return;
 
     if (fuck && fuck->ir.valid) {
-        int x = fuck->ir.x;
-        int y = fuck->ir.y;
+        curX = ExpoEaseOut(curX, fuck->ir.x, 0.04);
+        curY = ExpoEaseOut(curY, fuck->ir.y, 0.04);
     
         GRRLIB_DrawPart(
-            x + (widescreen ? 92 : 82), y + 82, // position on screen (from top left) - offset is needed
-            curframe * 240, Aheld ? 240 : 0, // position on texture (from top left)
-            240, 240, // dimentions on texture
+            curX + (widescreen ? 257 : 202), curY + 53, // position on screen (from top left) - offset is needed. idk why its like this
+            curframe * 120, Aheld ? 120 : idleanim ? 240 : 0, // position on texture (from top left)
+            120, 120, // dimentions on texture
             Cursor, 0.0f, // sprite and rotation
-            0.25f * (widescreen ? 0.75f : 1.0f), 0.25f, // scale of sprite, if 16:9 shrink width by 25%
+            0.5f * (widescreen ? 0.75f : 1.0f), 0.5f, // scale of sprite, if 16:9 shrink width by 25%
             0xFFFFFFFF // color (just leave this theres no reason to change it)
         );
         
         #ifdef CENTER_GUIDE
-            GRRLIB_Rectangle(x, y, 1, 1, 0xFFFFFFFF, true);
+            GRRLIB_Rectangle(fuck->ir.x, fuck->ir.y, 1, 1, 0xFFFFFFFF, true);
         #endif
     }
 }
@@ -113,67 +130,56 @@ void draw_guide() {
     GRRLIB_DrawImg(widescreen ? 426 : 360, 400, Guide, 0, (widescreen ? 0.75f : 1.0f) / 3, 0.33f, 0xFFFFFFFF);
 }
 
-void pull_randomapps(int category) { // unused param right now
-    const char *dirpath = APPS_DIR "/cache/appicons/games";
-    DIR *dir = opendir(dirpath);
+void pullapps(void) { //  i am gona fucking cry
+    char *folders[] = {"demos", "emulators", "games", "media", "utilities"};
+    GRRLIB_texImg **five_huge_cocks[] = {DemosIcons, EmulatorsIcons, GamesIcons, MediaIcons, UtilitiesIcons}; // chickens. what else did you think i was talking about?
 
-    if (!dir) return;
+    for (int cat = 0; cat < 5; cat++) {
+        char dirpath[PATH_MAX];
+        snprintf(dirpath, sizeof(dirpath), "%s/cache/appicons/%s", APPS_DIR, folders[cat]);
 
-    char selected[6][96];
-    size_t found = 0;
+        DIR *dir = opendir(dirpath);
+        if (!dir) continue;
 
-    struct dirent *entry;
+        struct dirent *entry;
+        size_t found = 0;
 
-    // i am GOING to punch a fucking wall
+        while ((entry = readdir(dir)) != NULL) { // penis SAKH FH AH FJH FH FAAHA  AHAFKFH KH FSAAKHFDAKHFKHAH  FHFHA H AH A HAH HAFKHAFKHFA HA HA AH AH AH AH AHH AH AH HAH A a AHA hah ah a ah ha AH ahha Haha ha ah aha ha ha ah ah h Ahsa hH  ha ha ha haH a hH h ha AH H Aha H Ah a HAH Aa HAH aH 
+            size_t len = strlen(entry->d_name);
+            if (len < 4 || strcmp(entry->d_name + len - 4, ".png"))
+                continue;
 
-    while ((entry = readdir(dir)) != NULL) {
-        const char *name = entry->d_name;
-        size_t len = strlen(name);
+            char fullpath[sizeof(dirpath) + sizeof(entry->d_name) + 1];
+            snprintf(fullpath, sizeof(fullpath), "%s/%s", dirpath, entry->d_name);
 
-        if (len < 4 || strcmp(name + len - 4, ".png") != 0)
-            continue;
+            GRRLIB_texImg *icon = GRRLIB_LoadTextureFromFile(fullpath);
+            if (!icon) continue;
 
-        char fullpath[96];
-        snprintf(fullpath, sizeof(fullpath), "%s/%s", dirpath, name);
+            if (icon->w != 128 || icon->h != 48) {
+                GRRLIB_FreeTexture(icon);
+                continue;
+            }
 
-        if (found < 6) {
-            strcpy(selected[found], fullpath);
-            found++;
-        } else {
-            size_t j = rand() % (found + 1);
-
-            if (j < 6) strcpy(selected[j], fullpath);
-
-            found++;
-        }
-    }
-
-    closedir(dir);
-
-    size_t max_icons = widescreen ? 6 : 4;
-    size_t count = found < max_icons ? found : max_icons;
-
-    for (size_t i = 0; i < count; i++) {
-        GRRLIB_texImg *icon = GRRLIB_LoadTextureFromFile(selected[i]);
-        if (!icon) {
-            printf("Failed to load icon: %s\n", selected[i]);
-            continue;
+            five_huge_cocks[cat][found++] = icon;
         }
 
-        if (icon->w != 128 || icon->h != 48) {
-            printf("\"%s\" is %dx%d instead of 128x48? Skipping.\n", selected[i], icon->w, icon->h);
-            GRRLIB_FreeTexture(icon);
-            continue;
-        }
+        closedir(dir);
 
-        GamesIcons[i] = icon;
+        for (size_t i = 0; i < 6 && i < found; i++) {
+            size_t r = i + rand() % (found - i);
+
+            GRRLIB_texImg *tmp = five_huge_cocks[cat][i];
+            five_huge_cocks[cat][i] = five_huge_cocks[cat][r];
+            five_huge_cocks[cat][r] = tmp;
+
+            ChosenIcons[cat * 6 + i] = five_huge_cocks[cat][i];
+        }
     }
 }
 
 void draw_appcategory() {
     const int offset = widescreen ? 852 : 640;
-    if (rect_H > rect_destinationH) rect_H -= 4;
-    else if (rect_H < rect_destinationH) rect_H += 4;
+    rect_H = ExpoEaseOut(rect_H, rect_destinationH, 0.01);
 
     const char *categories[] = {
         "Demos",
@@ -238,7 +244,7 @@ void draw_appcategory() {
 
             GRRLIB_DrawImg(
                 ((widescreen ? 182 : 194) + ((widescreen ? 100 : 150) * c)), 225,
-                (GamesIcons[c] ? GamesIcons[c] : BanPlaceholder), 0,
+                (ChosenIcons[c + i * 6] ? ChosenIcons[c + i * 6] : BanPlaceholder), 0,
                 (widescreen ? (0.75f * 0.8f) : 0.8f), 0.8f,
                 0xFFFFFFFF
             );
@@ -254,7 +260,7 @@ void draw_appcategory() {
 
             GRRLIB_DrawImg(
                 (widescreen ? 182 : 194) + ((widescreen ? 100 : 150) * c), 285,
-                (GamesIcons[c + (widescreen ? 3 : 2)] ? GamesIcons[c + (widescreen ? 3 : 2)] : BanPlaceholder), 0,
+                (ChosenIcons[c + (widescreen ? 3 : 2) + i * 6] ? ChosenIcons[c + (widescreen ? 3 : 2) + i * 6] : BanPlaceholder), 0,
                 (widescreen ? (0.75f * 0.8f) : 0.8f), 0.8f,
                 0xFFFFFFFF
             );
@@ -285,6 +291,7 @@ void draw_wallpaper(GRRLIB_texImg *wallpaper) {
 
 int load_gui() {
     widescreen = CONF_GetAspectRatio() == CONF_ASPECT_16_9;
+
     Cursor = GRRLIB_LoadTexture(cursor_sprsheet_png);
     bool err = false;
 
@@ -317,7 +324,7 @@ int load_gui() {
 
     struct stat st;
     if (stat(fipath, &st) == 0 && st.st_size > 6 * 1024 * 1024) {
-        guierror = "Bad image size, wallpaper.png is too large (> 6MB) | ";
+        logprint(2, "Warning: Bad image size, wallpaper.png is too large (> 6MB).\n");
         err = true;
     }
 
@@ -329,27 +336,37 @@ int load_gui() {
         if (!((ww == 640 || ww == 852) && hh == 480)) {
             GRRLIB_FreeTexture(Wallpaper);
             Wallpaper = NULL;
-            guierror = "Bad image resolution, expected 640x480 or 852x480 | ";
+            logprint(2, "Warning: Bad image resolution, expected 640x480 or 852x480.\n");
             err = true;
         }
     }
 
     CursorClick = GRRLIB_LoadTexture(cursor_clicky_png);
     if(!CursorClick) {
-        guierror = "Failed to load cursor click effect | ";
+        logprint(2, "Failed to load cursor click effect.\n");
         err = true;
     }
 
     BanPlaceholder = GRRLIB_LoadTexture(icon_placeholder_png);
     if(!BanPlaceholder) {
-        guierror = "Failed to load placeholder banner | ";
+        logprint(2, "Failed to load placeholder banner.\n");
         err = true;
     }
 
     Guide = GRRLIB_LoadTexture(guide_png);
     if(!Guide) {
-        guierror = "Failed to load button guide | ";
+        logprint(2, "Failed to load button guide.\n");
         err = true;
+    }
+
+    libre_icon = GRRLIB_LoadTexture(libreshop_png);
+    if(!libre_icon) {
+        logprint(2, "Failed to load LibreShop icon.\n");
+        err = true;
+    }
+
+    for (int i = 0; i < 5; i++) {
+        cat_Xgoal[i] = 140 + i * widescreen ? 852 : 640;
     }
 
     srand(time(NULL));
@@ -397,11 +414,13 @@ void start_gui(json_t* config, char* user_agent) {
     WPAD_SetVRes(WPAD_CHAN_0, 640, 480);
     WPAD_SetDataFormat(WPAD_CHAN_0, WPAD_FMT_BTNS_ACC_IR);
 
-    ASND_SetInfiniteVoice(0, VOICE_STEREO_16BIT, 24000, 0, (void*)music_raw, music_raw_size, 200, 200);
-    pull_randomapps(69420);
+    PlayOgg(music_ogg, music_ogg_size, 0, OGG_INFINITE_TIME);
+    pullapps();
 
-    int flippyflip = 0;
+    int a_variable = 0;
     int curframe = 0;
+    int heh = 0;
+    int idletime = 0;
     bool Aheld = false;
     WPADData prev = {0};
 
@@ -409,13 +428,15 @@ void start_gui(json_t* config, char* user_agent) {
         WPAD_ScanPads();
         WPADData *fuck = WPAD_Data(0);
 
-        flippyflip++;
+        a_variable++;
         Aheld = (fuck && (fuck->btns_h & WPAD_BUTTON_A)) != 0;
 
-        if (flippyflip >= 8) {
+        if (a_variable >= 8) {
             curframe++;
-            if(curframe >= 9) curframe = 1;
-            flippyflip = 0;
+            if(curframe >= 8) { curframe = 0; heh++; }
+            if(heh >= 20) { idletime = 8; heh = 0; } // this is how long itll take to actually do the fidgeting animation
+            if(idletime != 0) idletime--;
+            a_variable = 0;
         }
 
         if (cursor_press_fx_transp > 0) cursor_press_fx_transp -= 0x08;
@@ -434,7 +455,8 @@ void start_gui(json_t* config, char* user_agent) {
         draw_wallpaper(Wallpaper);
         draw_appcategory();
         draw_guide();
-        draw_cursor(curframe, fuck, Aheld);
+        if (libre_icon) GRRLIB_DrawImg(0, 0, libre_icon, 0, widescreen ? (0.6f * 0.75f) : 0.6f, 1.0f, 0xFFFFFFFF);
+        draw_cursor(curframe, fuck, Aheld, (idletime != 0));
         draw_cursor_press_fx(fuck);
 
         #ifdef CENTER_GUIDE
@@ -451,14 +473,22 @@ void start_gui(json_t* config, char* user_agent) {
 
         GRRLIB_Render();
 
-        if (fuck && (fuck->btns_h || fuck->btns_d)) { /**//**//**//**//*/**//**//**///**/ */ */
+        if (fuck && (fuck->btns_h || fuck->btns_d)) {
             if (fuck->btns_d & WPAD_BUTTON_HOME) break;
         }
 
         if (fuck) prev = *fuck;
-        else memset(&prev, 0, sizeof(prev));
+        else prev = (WPADData){0}; // i dont know why i used memset for this
     }
 }
+
+/\
+*//*//\
+*/*//\
+**//*/\
+**//**\
+//*/ */\
+ /*/ */
 
 void clean_gui() {
     if (Cursor) GRRLIB_FreeTexture(Cursor);

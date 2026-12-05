@@ -33,7 +33,7 @@ LDFLAGS	=	-g $(MACHDEP) -Wl,-Map,$(notdir $@).map
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
 #---------------------------------------------------------------------------------
-LIBS	:=	-lwiiuse -lbte -lgrrlib -lpngu `$(PREFIX)pkg-config freetype2 libpng libjpeg --libs` -lfat -lasnd -logc -lm -lzip -lz -lbz2 -ljansson -lwinyl -lyuarel
+LIBS	:=	-lwiiuse -lbte -lgrrlib -lpngu `$(PREFIX)pkg-config freetype2 libpng libjpeg --libs` -lfat -lvorbisidec -logg -lasnd -logc -lm -lzip -lz -lbz2 -ljansson -lwinyl -lyuarel
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level containing
@@ -156,8 +156,7 @@ $(OFILES_SOURCES) : $(HFILES)
 #---------------------------------------------------------------------------------
 # im going fucking insane
 #---------------------------------------------------------------------------------
-%.raw.o	:	%.raw
-# ^ if you want to make a .raw check https://codeberg.org/posifurg/AVGP/src/branch/main/source/media/sounds/convert.sh im not writing it again
+%.ogg.o	:	%.ogg
 #---------------------------------------------------------------------------------
 	@echo $(notdir $<)
 	$(bin2o)

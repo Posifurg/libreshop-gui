@@ -300,8 +300,6 @@ int main(int argc, char **argv) {
                     home_exit(true);
                 } else if (gui_status == -2) {
                     logprint(1, "Interface loaded!\n");
-                    logprint(2, "Warning: ");
-                    printf("%s\n", guierror);
                     warning_wait(true);
                     gui_active = true;
                     start_gui(config, winagent);
