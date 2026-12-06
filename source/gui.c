@@ -194,7 +194,7 @@ void draw_appcategory() {
         0x1A7648FF,
         0x76681AFF,
         0x761A4FFF,
-        0x1A5F76FF
+        0x666666FF
     };
 
     for (int i = 0; i < 5; i++) {
@@ -496,10 +496,34 @@ void clean_gui() {
     if (CursorClick) GRRLIB_FreeTexture(CursorClick);
     if (Nunito) GRRLIB_FreeTTF(Nunito);
     if (Nunito_Bold) GRRLIB_FreeTTF(Nunito_Bold);
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < sizeof(DemosIcons) / sizeof(DemosIcons[0]); i++) {
+    	if (DemosIcons[i]) {
+        	GRRLIB_FreeTexture(DemosIcons[i]);
+        	DemosIcons[i] = NULL;
+    	}
+	}
+    for (int i = 0; i < sizeof(EmulatorsIcons) / sizeof(EmulatorsIcons[0]); i++) {
+    	if (EmulatorsIcons[i]) {
+        	GRRLIB_FreeTexture(EmulatorsIcons[i]);
+        	EmulatorsIcons[i] = NULL;
+    	}
+	}
+    for (int i = 0; i < sizeof(GamesIcons) / sizeof(GamesIcons[0]); i++) {
     	if (GamesIcons[i]) {
         	GRRLIB_FreeTexture(GamesIcons[i]);
         	GamesIcons[i] = NULL;
+    	}
+	}
+    for (int i = 0; i < sizeof(MediaIcons) / sizeof(MediaIcons[0]); i++) {
+    	if (MediaIcons[i]) {
+        	GRRLIB_FreeTexture(MediaIcons[i]);
+        	MediaIcons[i] = NULL;
+    	}
+	}
+    for (int i = 0; i < sizeof(UtilitiesIcons) / sizeof(UtilitiesIcons[0]); i++) {
+    	if (UtilitiesIcons[i]) {
+        	GRRLIB_FreeTexture(UtilitiesIcons[i]);
+        	UtilitiesIcons[i] = NULL;
     	}
 	}
     ASND_End();

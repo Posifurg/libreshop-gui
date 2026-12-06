@@ -7,7 +7,7 @@
 //#define ALWAYS_DEFAULT_CONFIG
 
 // Helpful for aligning things on the gui
-#define CENTER_GUIDE
+// #define CENTER_GUIDE
 
 #endif
 
