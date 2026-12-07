@@ -106,6 +106,7 @@ int main(int argc, char **argv) {
 
 	VIDEO_SetNextFramebuffer(xfb);
 
+    VIDEO_ClearFrameBuffer(rmode, xfb, COLOR_BLACK);
 	VIDEO_SetBlack(FALSE);
 
 	VIDEO_Flush();
@@ -212,7 +213,7 @@ int main(int argc, char **argv) {
             winyl host = winyl_open(hostname, 80);
             winyl_add_header(&host, "User-Agent", winagent);
             
-            winyl_response w_info = winyl_request(&host, "/api/v3/information", WINYL_REQUEST_GET_SOCKET);
+            winyl_response w_info = winyl_request(&host, "/api/v4/information", WINYL_REQUEST_GET_SOCKET);
 
             int recv;
             char buf[256];
@@ -232,7 +233,7 @@ int main(int argc, char **argv) {
                 home_exit(true);
             }
 
-            winyl_response w_cont = winyl_request(&host, "/api/v3/contents", WINYL_REQUEST_GET_SOCKET);
+            winyl_response w_cont = winyl_request(&host, "/api/v4/contents", WINYL_REQUEST_GET_SOCKET);
             
             fseek(temp, 0, SEEK_SET);
             while ((recv = net_recv(w_cont.socket, buf, 256, 0)) > 0) {
@@ -318,7 +319,7 @@ int main(int argc, char **argv) {
         }
 
         if (gui_active) clean_gui();
-        free(winagent);
+        if (winagent) free(winagent);
         clear_screen();
         printf("Exiting...\n");
 
